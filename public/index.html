@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UMaT Smart Attendance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f4f0;--card:#fff;--ink:#1b2428;--mut:#667279;--line:#dde1dc;--pri:#0a5c2e;--onpri:#fff;--gold:#f2b705;--ok:#1f7a4d;--warn:#a86d12;--bad:#c8102e;--early:#2459a6;--tint:#e9efec}
+@media(prefers-color-scheme:dark){:root{--bg:#111718;--card:#192124;--ink:#e8ecea;--mut:#8f9ca3;--line:#2a3539;--pri:#4fc27a;--onpri:#07150d;--gold:#f2b705;--ok:#4cc08a;--warn:#e0a93c;--bad:#ef7b70;--early:#7fb0f0;--tint:#202b2e}}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:15px/1.5 'Schibsted Grotesk',system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+h1{font-size:26px;margin:0;letter-spacing:-.01em}h2{font-size:17px;margin:0 0 12px}
+.mono,td.mono{font-family:'Spline Sans Mono',ui-monospace,monospace;font-size:13px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn{border:1px solid var(--line);background:var(--card);padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--pri)}.btn.p{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
+.btn.d{color:var(--bad)}.btn.s{padding:4px 10px;font-size:13px}.btn:disabled{opacity:.5;cursor:wait}
+input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+#login{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
+.hero{background:var(--pri);color:var(--onpri);padding:56px;display:flex;flex-direction:column;justify-content:space-between}
+.hero h1{font-size:44px;line-height:1.05;max-width:11em}.hero p{max-width:30em;opacity:.85}
+.hero .rows{display:grid;gap:8px;max-width:360px}
+.hero .row{display:flex;justify-content:space-between;padding:10px 14px;border-radius:8px;background:rgba(255,255,255,.1);font-size:14px}
+.login-box{display:grid;place-content:center;padding:32px}.login-box form{width:min(360px,86vw)}
+#app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+nav{background:var(--card);border-right:1px solid var(--line);padding:20px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+.brand{font-weight:700;font-size:17px;padding:4px 10px 18px;display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--gold)}
+nav a{padding:9px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:500}
+nav a:hover{background:var(--tint)}nav a.on{background:var(--pri);color:var(--onpri)}
+.who{margin-top:auto;padding:10px;font-size:13px;color:var(--mut);border-top:1px solid var(--line)}
+main{padding:32px 36px;max-width:1180px;width:100%}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+.sub{color:var(--mut);margin-top:2px}.acts{display:flex;gap:8px;flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.stat b{display:block;font-size:30px;line-height:1.1}.stat span{color:var(--mut);font-size:13px}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:500;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}tr:last-child td{border-bottom:0}
+tr.link{cursor:pointer}tr.link:hover td{background:var(--tint)}
+.b{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--tint);color:var(--mut)}
+.b.on_time,.b.live{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.b.early{background:color-mix(in srgb,var(--early) 16%,transparent);color:var(--early)}
+.b.late,.b.upcoming{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.b.absent{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--tint);margin:10px 0 6px}
+.chips{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}.chips i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.tools{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}.tools input{max-width:320px}
+.empty{padding:34px;text-align:center;color:var(--mut)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:22px;width:min(480px,92vw)}
+dialog::backdrop{background:rgba(10,18,16,.5)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.key{font-family:'Spline Sans Mono',monospace;background:var(--tint);padding:10px;border-radius:8px;word-break:break-all;font-size:13px}
+#toast{position:fixed;bottom:22px;right:22px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;z-index:9;max-width:80vw}
+#toast.bad{background:var(--bad);color:#fff}
+@media(max-width:860px){#login{grid-template-columns:1fr}.hero{display:none}
+#app{grid-template-columns:1fr}nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:10px}.brand{padding:4px 10px}.who{margin:0 0 0 auto;border:0;display:flex;gap:10px;align-items:center}
+main{padding:20px 16px}.two{grid-template-columns:1fr}}
+
+.top{height:5px;background:linear-gradient(90deg,var(--pri) 0 62%,var(--gold) 62% 82%,var(--bad) 82%)}
+#login{min-height:calc(100vh - 5px)}#app{min-height:calc(100vh - 5px)}nav{height:calc(100vh - 5px)}
+.crest{width:36px;height:36px;border-radius:9px 9px 18px 18px;background:var(--pri);color:var(--gold);display:grid;place-items:center;font-weight:700;border:2px solid var(--gold);flex:none}
+.hero .crest{background:rgba(255,255,255,.12)}.brand small{display:block;font-weight:400;font-size:12px;opacity:.7;line-height:1.2}
+.motto{margin-top:auto;font-size:12px;font-style:italic;color:var(--mut);padding:0 10px 10px}.who{margin-top:0}
+.btn{transition:transform .12s,box-shadow .12s,border-color .12s,background .12s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 3px 10px rgba(0,0,0,.14)}.btn:active{transform:none;box-shadow:none}
+.btn.p:hover{background:color-mix(in srgb,var(--pri) 85%,#000)}.btn.d:hover{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--card))}
+nav a{border-left:3px solid transparent;transition:background .15s,padding .15s,border-color .15s}
+nav a:hover{padding-left:16px;border-left-color:var(--gold)}nav a.on{border-left-color:var(--gold)}
+.stat{transition:transform .15s,box-shadow .15s,border-color .15s}.stat[data-go]{cursor:pointer}
+.stat[data-go]:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,.12);border-color:var(--gold)}
+tbody tr td{transition:background .12s}tbody tr:hover td{background:var(--tint)}tr.link:hover td:first-child{box-shadow:inset 3px 0 var(--gold)}
+th.sortable{cursor:pointer;user-select:none}th.sortable:hover{color:var(--ink)}
+th[aria-sort=ascending]::after{content:' \25B2';font-size:10px}th[aria-sort=descending]::after{content:' \25BC';font-size:10px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:4px 12px;cursor:pointer;transition:all .12s}
+.chip:hover{border-color:var(--pri);transform:translateY(-1px)}.chip.on{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
+.bar div{transition:width .5s,filter .12s}.bar div:hover{filter:brightness(1.2)}
+@media(max-width:860px){.motto{display:none}nav{height:auto}}
+
+body::before{content:'';position:fixed;inset:0;background:var(--art) center/cover;opacity:.07;z-index:-1;pointer-events:none}
+@media(prefers-color-scheme:dark){body::before{opacity:.14}}
+.stage{min-height:calc(100vh - 5px);position:relative;overflow:hidden;display:grid;place-items:center;padding:32px;background:linear-gradient(120deg,rgba(3,26,12,.6),rgba(3,26,12,.1)),url('/campus.jpg') center/cover,var(--art) center/cover;transition:background-position .2s}
+.dust{position:absolute;inset:0;pointer-events:none}.dust i{position:absolute;bottom:-12px;border-radius:50%;background:var(--gold);opacity:.75;animation:rise linear infinite}
+@keyframes rise{to{transform:translateY(-105vh) translateX(40px);opacity:0}}
+.split{position:relative;display:grid;grid-template-columns:1.15fr 1fr;gap:56px;align-items:center;max-width:1080px;width:100%}
+.pitch{color:#fff}.pitch h1{font-size:clamp(34px,5vw,58px);line-height:1.03;margin:24px 0 14px;letter-spacing:-.02em}.pitch p{max-width:30em;font-size:17px;opacity:.92}
+.pills span{display:inline-block;margin:8px 8px 0 0;padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.14);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.28);transition:.15s;cursor:default}
+.pills span:hover{background:var(--gold);color:#1b1b00;transform:translateY(-2px)}
+.glass{background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.4);border-radius:20px;padding:26px;box-shadow:0 24px 70px rgba(0,0,0,.4)}
+.tabs{display:flex;background:var(--tint);border-radius:12px;padding:4px;gap:4px}
+.tabs button{flex:1;border:0;background:none;padding:8px;border-radius:9px;cursor:pointer;font-weight:600;color:var(--mut);transition:.15s}
+.tabs button:hover{color:var(--ink);background:color-mix(in srgb,var(--card) 70%,transparent)}.tabs button.on{background:var(--pri);color:var(--onpri);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.pw{position:relative}.pw .lk{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:13px}.pw input{padding-right:60px}
+.lk{background:none;border:0;color:var(--pri);cursor:pointer;font-weight:600;padding:0}.lk:hover{text-decoration:underline}
+.banner{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:22px;padding:30px;min-height:150px;border-radius:18px;color:#fff;
+ background:linear-gradient(95deg,rgba(4,32,15,.92),rgba(4,32,15,.3)),url('/campus.jpg') center/cover,var(--art) center/cover;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.banner .sub{color:rgba(255,255,255,.82)}.banner .btn.p{background:var(--gold);color:#1b1b00;border-color:var(--gold)}
+.ring circle:nth-child(2){animation:ring 1.1s ease-out}@keyframes ring{from{stroke-dasharray:0 400}}
+.pulse{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ok);margin-right:8px;animation:pl 1.4s infinite}
+@keyframes pl{0%{box-shadow:0 0 0 0 var(--ok)}100%{box-shadow:0 0 0 12px transparent}}
+.live{border-left:4px solid var(--ok)}.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-bottom:18px}
+.cc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;transition:transform .15s,box-shadow .15s,border-color .15s}
+.cc:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,.12);border-color:var(--gold)}.cc .bar{margin:12px 0 6px}
+@media(max-width:860px){.split{grid-template-columns:1fr;gap:24px}}
+@media(prefers-reduced-motion:reduce){.dust i,.pulse,.ring circle{animation:none!important}}
+
+/* UMaT institutional redesign layer */
+:root{--bg:#f5f6f2;--card:#fff;--ink:#17251d;--mut:#68766e;--line:#e1e8e1;--pri:#08743f;--onpri:#fff;--gold:#efbd25;--ok:#238653;--warn:#b67a18;--bad:#bd3540;--early:#3475a5;--tint:#edf4ef;color-scheme:light}
+body{background:#f4f6f2;color:var(--ink);font-family:'Schibsted Grotesk',Arial,sans-serif}
+.top{height:6px;background:linear-gradient(90deg,#08743f 0 72%,#efbd25 72% 88%,#c72d3b 88%)}
+.crest-img{width:48px;height:56px;object-fit:contain;display:block;flex:none;background:#fff;border-radius:7px;padding:3px;box-shadow:0 2px 8px #001b0d20}
+.brand{gap:12px;padding:8px 10px 22px;font-size:16px;letter-spacing:-.02em}
+.brand small{font-size:11px;letter-spacing:0;color:inherit;opacity:.75}
+#app{grid-template-columns:258px minmax(0,1fr);background:transparent}
+#app>nav{background:#075b34;color:#fff;border:0;padding:24px 16px 18px;box-shadow:5px 0 22px #0b2c1710;z-index:3}
+#app nav .brand{color:#fff;border-bottom:1px solid #ffffff24;margin-bottom:16px;min-height:74px}
+#app nav .brand small{color:#d9e9df}
+#app nav a{color:#e8f2eb;border-left:3px solid transparent;border-radius:8px;padding:11px 13px;font-size:14px;margin:2px 0;transition:all .18s}
+#app nav a:hover{background:#ffffff17;padding-left:16px;border-left-color:#efbd25}
+#app nav a.on{background:#ffffff1d;color:#fff;border-left-color:#efbd25;font-weight:700}
+#app nav .motto{color:#d6e6db;border-top:1px solid #ffffff24;padding:16px 10px 18px;margin-top:auto}
+#app nav .who{color:#e2eee6;border-top:1px solid #ffffff24;padding:16px 10px 4px;display:grid;grid-template-columns:1fr;gap:10px}
+#app nav .who .btn{justify-self:start;background:#ffffff14;color:#fff;border-color:#ffffff40}
+main{max-width:none;padding:34px clamp(22px,3.2vw,54px);width:100%;min-width:0}
+.head{align-items:center;margin-bottom:24px}.head h1{font-size:28px;letter-spacing:-.035em}.sub{color:#718078}
+.banner{min-height:180px;margin-bottom:22px;padding:30px 34px;border-radius:18px;background:linear-gradient(100deg,rgba(3,57,31,.96),rgba(5,103,56,.72)),url('/campus.svg') center/cover;box-shadow:0 12px 30px #073c2018;position:relative;overflow:hidden}
+.banner:after{content:'UMaT';position:absolute;right:32px;bottom:-28px;font-size:110px;font-weight:700;letter-spacing:-.08em;color:#ffffff0b;pointer-events:none}
+.banner h1{font-size:32px;letter-spacing:-.04em}.banner .sub{color:#d8e9df}.banner .acts{position:relative;z-index:1}
+.banner .btn.p{background:#efbd25;color:#17251d;border-color:#efbd25;font-weight:700}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:22px}
+.stat{min-height:116px;padding:20px;border:1px solid #e2e9e3;border-radius:14px;box-shadow:0 5px 18px #102c1810;position:relative;overflow:hidden}
+.stat:before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:#08743f}
+.stat b{font-size:34px;letter-spacing:-.05em;color:#075b34;margin-bottom:8px}.stat span{font-size:13px;color:#68766e}
+.card{border-color:#e3e9e3;border-radius:15px;padding:22px;box-shadow:0 5px 18px #102c1809;margin-bottom:20px}
+.card h2{font-size:16px;letter-spacing:-.01em}
+.wrap{border:1px solid #e8ede8;border-radius:10px}table{background:#fff}th{background:#f7f9f6;color:#64736a;font-weight:700;padding:13px 14px}td{padding:13px 14px}tbody tr:hover td{background:#f4f8f4}
+.btn{border-radius:9px;padding:9px 15px}.btn.p{background:#08743f;border-color:#08743f}.btn.p:hover{background:#065b31}
+input,select,textarea{border-color:#d8e2da;border-radius:9px;padding:11px 12px;background:#fff}input:focus,select:focus,textarea:focus{border-color:#08743f;box-shadow:0 0 0 3px #08743f16;outline:0}
+.stage{background:linear-gradient(110deg,rgba(2,35,19,.82),rgba(3,49,27,.48)),url('/campus.svg') center/cover fixed,#064b2a;padding:42px}
+.split{max-width:1180px;grid-template-columns:1.1fr minmax(380px,.82fr);gap:clamp(36px,6vw,88px)}
+.pitch .brand{padding:0;color:#fff}.pitch .brand small{color:#e6f2e9}.pitch h1{font-size:clamp(42px,5vw,62px);max-width:10em;margin:34px 0 18px}.pitch p{font-size:17px;line-height:1.75;color:#f1f6f2;max-width:32em}
+.pitch .pills span{font-size:12px;letter-spacing:.01em;background:#ffffff16;border-color:#ffffff30;padding:7px 12px}
+.glass{background:#fff;border:1px solid #ffffffb8;border-radius:17px;padding:30px;box-shadow:0 25px 70px #00190d55;backdrop-filter:blur(12px)}
+.glass h2{font-size:25px;letter-spacing:-.035em;color:#173b27}.glass .sub{font-size:13px;line-height:1.6;margin-bottom:16px}
+.tabs{background:#f0f4f0}.tabs button.on{background:#08743f;color:#fff;box-shadow:none}
+.pw .lk{color:#08743f}
+/* First-run lecturer welcome */
+.onboard-shell{min-height:calc(100vh - 6px);display:grid;grid-template-columns:minmax(280px,.78fr) minmax(420px,1.22fr);background:#f4f6f2}
+.onboard-aside{padding:42px;background:linear-gradient(155deg,#06492a,#08743f 65%,#0c6b3d);color:#fff;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.onboard-aside:after{content:'';position:absolute;width:420px;height:420px;border:1px solid #ffffff20;border-radius:50%;right:-220px;bottom:-160px;box-shadow:0 0 0 35px #ffffff09,0 0 0 75px #ffffff06}
+.onboard-aside .brand{padding:0;color:#fff}.onboard-aside h1{font-size:38px;line-height:1.08;margin:44px 0 14px;letter-spacing:-.04em}.onboard-aside p{color:#dcebe1;max-width:30em;line-height:1.75}
+.onboard-main{display:grid;place-items:center;padding:42px 28px}.onboard-card{width:min(650px,100%);background:#fff;border:1px solid #e2e9e2;border-radius:18px;padding:34px;box-shadow:0 16px 45px #153b2110}
+.steps{display:flex;gap:7px;margin:18px 0 28px}.steps i{height:5px;flex:1;border-radius:9px;background:#e5ece6}.steps i.done{background:#08743f}
+.onboard-card h2{font-size:25px;letter-spacing:-.03em}.onboard-card .lead{color:#68766e;line-height:1.7;margin:8px 0 20px}
+.onboard-actions{display:flex;justify-content:space-between;gap:12px;margin-top:26px}
+.feature-list{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}.feature{border:1px solid #e4ebe5;background:#f8faf8;padding:15px;border-radius:12px}.feature b{display:block;color:#075b34;margin-bottom:4px}.feature span{font-size:13px;color:#6b7971}
+@media(max-width:950px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:1fr;max-width:620px}.pitch h1{font-size:42px}.pitch p{font-size:15px}.pitch .pills{display:none}.onboard-shell{grid-template-columns:1fr}.onboard-aside{padding:24px;min-height:220px}.onboard-aside h1{font-size:30px;margin:20px 0 8px}.onboard-aside .motto{display:none}}
+@media(max-width:680px){#app{grid-template-columns:1fr}#app>nav{position:relative;height:auto;min-height:0;display:flex;flex-direction:row;flex-wrap:wrap;padding:12px;gap:5px}#app nav .brand{width:100%;border-bottom:1px solid #ffffff24;margin:0 0 6px;padding:4px 8px 12px}.crest-img{width:38px;height:45px}#app nav a{font-size:12px;padding:8px 9px}#app nav .motto{display:none}#app nav .who{margin:6px 0 0 auto;padding:8px;border:0;display:flex;align-items:center;gap:10px}main{padding:22px 15px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{min-height:98px;padding:15px}.stat b{font-size:28px}.banner{padding:23px;min-height:150px}.banner h1{font-size:26px}.stage{padding:22px 14px}.glass{padding:22px}.pitch h1{font-size:38px}.pitch .brand{padding:0}.onboard-main{padding:20px 14px}.onboard-card{padding:22px}.feature-list{grid-template-columns:1fr}}
+@media(max-width:390px){.stats{grid-template-columns:1fr}.two{grid-template-columns:1fr}.onboard-actions{flex-direction:column-reverse}}
+
+
+.eyebrow{font-size:10px;letter-spacing:.13em;font-weight:700;color:#7c8b80;margin-bottom:7px}.dashboard-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,.8fr);gap:18px;margin-bottom:20px}.chart-card,.quick-card{margin:0}.section-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}.section-head>a{font-size:12px;color:#08743f;text-decoration:none;font-weight:700}.activity-bars{display:grid;gap:13px;margin-top:20px}.activity-row{display:grid;grid-template-columns:130px 1fr 28px;align-items:center;gap:12px}.activity-label{display:grid;gap:2px}.activity-label b{font-size:12px}.activity-label span{font-size:11px;color:#7b887f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.activity-track{height:9px;background:#edf3ee;border-radius:99px;overflow:hidden}.activity-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#08743f,#45a66f)}.activity-row strong{font-size:12px;color:#315b40;text-align:right}.quick-link{display:flex;align-items:center;gap:11px;padding:12px 0;border-bottom:1px solid #edf1ed;text-decoration:none;color:var(--ink)}.quick-link:last-child{border-bottom:0}.quick-link>span:nth-child(2){display:grid;gap:2px;flex:1}.quick-link b{font-size:13px}.quick-link small{font-size:11px;color:#7b887f}.quick-link>i{font-style:normal;color:#08743f}.quick-icon{width:34px;height:34px;display:grid;place-items:center;background:#edf5ef;color:#08743f;border-radius:10px;font-size:18px}
+@media(max-width:900px){.dashboard-grid{grid-template-columns:1fr}}@media(max-width:520px){.activity-row{grid-template-columns:90px 1fr 24px;gap:8px}.section-head{flex-direction:column}}
+
+
+.admin-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stage{background-image:linear-gradient(110deg,rgba(2,35,19,.82),rgba(3,49,27,.48)),url('https://upload.wikimedia.org/wikipedia/commons/f/f8/UMaT_Campus_01.jpg'),url('/campus.svg');background-size:cover,cover,cover;background-position:center}
+.banner{background-image:linear-gradient(100deg,rgba(3,57,31,.96),rgba(5,103,56,.72)),url('https://upload.wikimedia.org/wikipedia/commons/f/f8/UMaT_Campus_01.jpg'),url('/campus.svg');background-size:cover,cover,cover;background-position:center}
+@media(max-width:950px){.admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Interactive controls and expanded student workspace */
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#08743f 50%),linear-gradient(135deg,#08743f 50%,transparent 50%);background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:34px;cursor:pointer}
+select:focus,input:focus,textarea:focus{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 12%,transparent)}
+.student-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}.student-tools select,.student-tools input{max-width:230px}
+.student-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(250px,.75fr);gap:16px;margin:16px 0}
+.student-panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.student-panel h2{margin-bottom:5px}.student-course{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.student-course:last-child{border:0}
+.student-course .course-meta{min-width:0}.student-course .course-meta b{display:block}.student-course .course-meta span{font-size:12px;color:var(--mut)}
+.student-shortcut{display:flex;align-items:center;gap:10px;padding:10px 0;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--line)}.student-shortcut:last-child{border:0}.student-shortcut b{font-size:13px}.student-shortcut small{display:block;color:var(--mut)}
+.profile-strip{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--pri);font-weight:700;font-size:17px}
+.onboard-choice{display:grid;grid-template-columns:1fr 1fr;gap:12px}.onboard-choice label{margin:0}.onboard-choice .wide{grid-column:1/-1}
+@media(max-width:900px){.student-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.onboard-choice{grid-template-columns:1fr}.onboard-choice .wide{grid-column:auto}.student-tools select,.student-tools input{max-width:none;flex:1 1 100%}}
+
+</style></head><body>
+<div id="root"></div><div id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const $=(s,e=document)=>e.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fdt=d=>d?new Date(d).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):'–';
+const ftm=d=>d?new Date(d).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'–';
+let tok=localStorage.getItem('tok'),user=JSON.parse(localStorage.getItem('user')||'null'),poll=null;
+const isAdmin=()=>user&&user.role==='admin';
+
+async function api(p,o={}){
+  const r=await fetch('/api'+p,{method:o.m||'GET',headers:{'Content-Type':'application/json',...(tok?{Authorization:'Bearer '+tok}:{})},body:o.b?JSON.stringify(o.b):undefined});
+  if(r.status===401&&!p.startsWith('/auth/')){logout();throw Error('Session expired. Sign in again.')}
+  if(o.raw&&r.ok)return r;
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw Error(d.error||'Request failed ('+r.status+')');
+  return d;
+}
+let tt;function toast(m,bad){const t=$('#toast');t.textContent=m;t.className=bad?'bad':'';t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',3800)}
+const guard=fn=>async(...a)=>{try{return await fn(...a)}catch(e){toast(e.message,1)}};
+
+function modal(title,body,onSubmit,okText='Save'){
+  const d=document.createElement('dialog');
+  d.innerHTML=`<form method="dialog"><h2>${title}</h2>${body}<div class="acts" style="justify-content:flex-end;margin-top:18px"><button type="button" class="btn" data-x>${onSubmit?'Cancel':'Close'}</button>${onSubmit?`<button class="btn p">${okText}</button>`:''}</div></form>`;
+  document.body.append(d);d.showModal();
+  d.addEventListener('close',()=>d.remove());
+  $('[data-x]',d).onclick=()=>d.close();
+  $('form',d).onsubmit=async e=>{e.preventDefault();if(!onSubmit)return d.close();
+    const b=$('.p',d);b.disabled=true;
+    try{const f=Object.fromEntries(new FormData(e.target));if(await onSubmit(f)!==false)d.close()}catch(x){toast(x.message,1)}finally{b.disabled=false}};
+  return d;
+}
+const field=(n,l,extra='')=>`<label>${l}<input name="${n}" ${extra}></label>`;
+const PROGRAMMES=['BSc Computer Science and Engineering','BSc Electrical and Electronic Engineering','BSc Mechanical Engineering','BSc Mining Engineering','BSc Geological Engineering','BSc Minerals Engineering','BSc Petroleum Engineering','BSc Geomatic Engineering','BSc Environmental and Safety Engineering','BSc Renewable Energy Engineering','Other / not listed'];
+const DEPARTMENTS=['Computer Science and Engineering','Electrical and Electronic Engineering','Mechanical Engineering','Mining Engineering','Geological Engineering','Minerals Engineering','Petroleum Engineering','Geomatic Engineering','Environmental and Safety Engineering','Renewable Energy Engineering','Registry / Administration','Finance','ICT','Other / not listed'];
+const YEARS=[['100','Level 100'],['200','Level 200'],['300','Level 300'],['400','Level 400'],['500','Level 500'],['600','Level 600'],['postgraduate','Postgraduate'],['other','Other / not listed']];
+const optionList=(items,selected='')=>items.map(x=>{const v=Array.isArray(x)?x[0]:x,l=Array.isArray(x)?x[1]:x;return `<option value="${esc(v)}"${String(v)===String(selected)?' selected':''}>${esc(l)}</option>`}).join('');
+const selectField=(n,l,items,selected='',required=true)=>`<label>${l}<select name="${n}" ${required?'required':''}><option value="">Choose ${l.toLowerCase()}</option>${optionList(items,selected)}</select></label>`;
+const badge=s=>`<span class="b ${s}">${s.replace('_',' ')}</span>`;
+function sessState(s){const n=Date.now();
+  if(s.status==='closed')return'closed';if(n<Date.parse(s.start_time))return'upcoming';if(n<=Date.parse(s.end_time))return'live';return'ended'}
+const table=(h,rows,empty)=>rows.length?`<div class="wrap"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`:`<div class="empty">${empty}</div>`;
+
+/* ---------- auth ---------- */
+function logout(){tok=null;user=null;localStorage.clear();route()}
+let lrole='student',lmode='signin';
+function loginView(){
+  $('#root').innerHTML=`<div class="top"></div><div class="stage" id="stage"><div class="dust" id="dust"></div><div class="split">
+  <div class="pitch"><div class="brand"><img class="crest-img" src="/umat-logo.jpg" alt="University of Mines and Technology crest"><span>UMaT<small>University of Mines and Technology, Tarkwa</small></span></div>
+  <h1>A better way to take attendance.</h1><p>A reliable attendance experience for students, lecturers and administrators across the University of Mines and Technology.</p>
+  <div class="pills"><span>Live roll call</span><span>Fingerprint and keypad</span><span>Instant reports</span><span>Knowledge, Truth and Excellence</span></div></div>
+  <form class="glass" id="lf"></form></div></div>`;
+  $('#dust').innerHTML=Array.from({length:28},()=>{const z=2+Math.random()*4;return`<i style="left:${Math.random()*100}%;width:${z}px;height:${z}px;animation-duration:${9+Math.random()*13}s;animation-delay:-${Math.random()*20}s"></i>`}).join('');
+  const st=$('#stage');st.onmousemove=e=>st.style.backgroundPosition=`${50+(e.clientX/innerWidth-.5)*4}% ${50+(e.clientY/innerHeight-.5)*4}%`;
+  const draw=()=>{
+    const stu=lrole==='student',up=(stu||lrole==='lecturer')&&lmode==='signup';
+    $('#lf').innerHTML=`<div class="tabs">${['student','lecturer','admin'].map(r=>`<button type="button" data-r="${r}" class="${r===lrole?'on':''}">${r[0].toUpperCase()+r.slice(1)}</button>`).join('')}</div>
+    <h2 style="margin:20px 0 2px;font-size:22px">${up?`Create your ${lrole} account`:stu?'Student sign in':lrole==='admin'?'Admin sign in':'Lecturer sign in'}</h2>
+    <div class="sub">${up?(stu?'Use the name and index number on your student record.':'Create a lecturer account with your name and email.'):stu?'Sign in with your index number.':lrole==='admin'?'Full access to the whole system.':'Use the name and password the admin gave you.'}</div>
+    ${up&&stu?field('full_name','Full name','required autocomplete="name"')+`<div class="two">${selectField('programme','Programme',PROGRAMMES)}${selectField('year_of_study','Year of study',YEARS)}</div>${selectField('class_group','Class group',['A','B','C','D'])}${field('index_number','Index number','required class="mono" inputmode="numeric" autocomplete="username"')}${field('phone','Phone number (for backup codes)','required type="tel" placeholder="024 123 4567"')}`
+      :up&&lrole==='lecturer'?field('name','Full name','required autocomplete="name"')+field('email','Email','required type="email" autocomplete="email"'):stu?field('index_number','Index number','required class="mono" inputmode="numeric" autocomplete="username"')
+      :field('identifier',lrole==='admin'?'Admin name or email':'Your name','required autocomplete="username"')}
+    <label>Password<div class="pw"><input name="password" type="password" required autocomplete="${up?'new-password':'current-password'}" minlength="${up?6:1}"><button type="button" class="lk" id="sp">Show</button></div></label>
+    <button class="btn p" style="width:100%;margin-top:20px;padding:11px">${up?'Create account':'Sign in'}</button>
+    ${lrole!=='admin'?`<p class="sub" style="text-align:center;margin:14px 0 0">${up?'Already registered?':'New here?'} <button type="button" class="lk" id="sw">${up?'Sign in':'Create an account'}</button></p>`:''}`;
+    document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{lrole=b.dataset.r;lmode='signin';draw()});
+    $('#sp').onclick=()=>{const i=$('[name=password]');i.type=i.type==='password'?'text':'password';$('#sp').textContent=i.type==='password'?'Show':'Hide'};
+    if($('#sw'))$('#sw').onclick=()=>{lmode=up?'signin':'signup';draw()};
+  };
+  draw();
+  $('#lf').onsubmit=guard(async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));let r;
+    if(lrole==='student'){r=await api(lmode==='signup'?'/auth/student/register':'/auth/student/login',{m:'POST',b:f});
+      if(r.needs_code){return modal('Confirm your phone',`<p class="sub">${esc(r.message)}</p>`+field('code','6-digit code','required inputmode="numeric" maxlength="6"'),async x=>{const o=await api('/auth/student/register',{m:'POST',b:{...f,...x}});tok=o.token;user=o.user;localStorage.setItem('tok',tok);localStorage.setItem('user',JSON.stringify(user));location.hash='#/home';route()},'Confirm')}}
+    else if(lrole==='lecturer'&&lmode==='signup'){r=await api('/auth/lecturer/register',{m:'POST',b:f});lmode='signin';draw();return toast(r.message)}
+    else{r=await api('/auth/login',{m:'POST',b:f});if(r.user.role!==lrole)throw Error(`That is a ${r.user.role} account. Use the ${r.user.role} tab.`)}
+    tok=r.token;user=r.user;localStorage.setItem('tok',tok);localStorage.setItem('user',JSON.stringify(user));
+    if(!(lrole==='student'&&location.hash.startsWith('#/checkin/')))location.hash=lrole==='student'?'#/home':'#/dashboard';route()});
+}
+
+/* ---------- shell ---------- */
+const NAV=[['dashboard','Dashboard'],['sessions','Sessions'],['courses','Courses'],['students','Students'],['devices','Devices'],['approvals','Face approvals'],['lecturers','Lecturers',1],['audit','Audit log',1]];
+function shell(active){
+  if(!$('#app')){$('#root').innerHTML=`<div class="top"></div><div id="app"><nav><div class="brand"><img class="crest-img" src="/umat-logo.jpg" alt="University of Mines and Technology crest"><span>UMaT<small>Smart Attendance</small></span></div>
+  ${(user.role==='student'?[['home','My attendance'],['face','Phone check-in']]:NAV.filter(n=>!n[2]||isAdmin())).map(n=>`<a href="#/${n[0]}" data-n="${n[0]}">${n[1]}</a>`).join('')}
+  <div class="motto">Knowledge, Truth and Excellence</div><div class="who"><div>${esc(user.name)}<br>${user.role}</div><button class="btn s" id="lo">Sign out</button></div></nav><main id="main"><div class="app-topbar"><span>University of Mines and Technology</span><span class="app-topbar-right">Academic attendance portal</span></div></main></div>`;
+  $('#lo').onclick=logout}
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.n===active));
+  return $('#main');
+}
+let routeId=0;
+async function route(){
+  routeId++;clearInterval(poll);clearInterval(window.cdT);
+  if(!tok||!user)return loginView();
+  let [v,id]=(location.hash.slice(2)||'dashboard').split('/');if(user.role==='student'&&!['checkin','face'].includes(v))v='home';
+  const m=shell(v);
+  try{
+    if(user.role==='student'){
+      const ob=await api('/student/onboarding');if(!ob.complete){await studentOnboarding(m,ob);return}
+    } else {
+      const ob=await api('/staff/onboarding');if(!ob.complete){if(user.role==='admin')await adminOnboarding(m,ob);else await lecturerOnboarding(m,ob);return}
+    }
+  }catch(e){m.innerHTML=`<div class="empty">${esc(e.message)}</div>`;return}
+  const views={home:studentHome,dashboard,sessions,session:sessionView,courses,course:courseView,students,devices,lecturers,audit,checkin:checkinView,face:faceView,board:boardView,approvals:approvalsView};
+  const fn=['checkin','board'].includes(v)?views[v]:id?views[v.replace(/s$/,'')]:views[v];
+  if(!fn)return m.innerHTML='<div class="empty">Page not found.</div>';
+  m.innerHTML='<div class="empty">Loading…</div>';
+  try{await fn(m,id)}catch(e){m.innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+}
+addEventListener('hashchange',route);
+
+/* ---------- lecturer first-login onboarding ---------- */
+async function lecturerOnboarding(m,profile){
+  let step=0,department=profile.department||'',office=profile.office||'';
+  const assignedCourses=await api('/courses');
+  const steps=[
+    {eyebrow:'Welcome to your workspace',title:`Welcome, ${esc(user.name.split(' ')[0])}.`,lead:'Your lecturer workspace brings your courses, attendance sessions and class reports together in one place.',body:`<div class="feature-list"><div class="feature"><b>Course workspace</b><span>Find the courses assigned to you and manage class lists.</span></div><div class="feature"><b>Live attendance</b><span>Follow attendance as students check in.</span></div></div>`},
+    {eyebrow:'A little about your role',title:'Set up your lecturer profile',lead:'Choose your academic department and the location you work from.',body:`<div class="onboard-choice">${selectField('ob-dept','Department',DEPARTMENTS,department)}${selectField('ob-office','Office location',[['Main Administration Block','Main Administration Block'],['Engineering Block','Engineering Block'],['Geosciences Block','Geosciences Block'],['Mining Department','Mining Department'],['Lecture Hall Complex','Lecture Hall Complex'],['Other / not listed','Other / not listed'],['Not applicable','Not applicable']],office||'Not applicable',false)}</div>`},
+    {eyebrow:'Your teaching workspace',title:'Your courses are the starting point',lead:'Courses assigned to your account appear in the Courses section. Open a course to review its enrolled students.',body:`<div class="feature-list"><div class="feature"><b>Your assigned courses</b><span>${assignedCourses.length?assignedCourses.map(c=>esc(c.code)+' · '+esc(c.title)).join('<br>'):'No courses are assigned yet. Ask your administrator to assign your teaching courses.'}</span></div><div class="feature"><b>01 · Create a session</b><span>Choose a course, class time and attendance device.</span></div><div class="feature"><b>02 · Monitor check-ins</b><span>See attendance statuses as scans arrive.</span></div><div class="feature"><b>03 · Export reports</b><span>Download a complete roster, including absences.</span></div></div>`},
+    {eyebrow:'You are ready',title:'Your teaching workspace is set',lead:'You can now open your dashboard, review courses and start your first attendance session.',body:`<div class="feature-list"><div class="feature"><b>Profile saved</b><span>Your department and office details are recorded.</span></div><div class="feature"><b>Quick tip</b><span>Ask your administrator if a course is missing from your list.</span></div></div>`}
+  ];
+  const draw=()=>{const x=steps[step];m.innerHTML=`<section class="onboard-shell"><aside class="onboard-aside"><div><div class="brand"><img class="crest-img" src="/umat-logo.jpg" alt="UMaT crest"><span>UMaT<small>University of Mines and Technology</small></span></div><h1>Start your teaching day with clarity.</h1><p>A short guided introduction to the tools that support your classes and attendance records.</p></div><div class="motto">Knowledge, Truth and Excellence</div></aside><div class="onboard-main"><div class="onboard-card"><div class="eyebrow">${x.eyebrow} · STEP ${step+1} OF 4</div><div class="steps">${steps.map((_,i)=>`<i class="${i<=step?'done':''}"></i>`).join('')}</div><h2>${x.title}</h2><p class="lead">${x.lead}</p>${x.body}<div class="onboard-actions"><button class="btn" id="ob-back" ${step===0?'disabled':''}>Back</button><button class="btn p" id="ob-next">${step===3?'Finish setup':'Continue'}</button></div><p class="sub" style="font-size:12px;margin-top:18px">This introduction appears once for each lecturer account.</p></div></div></section>`;
+    $('#ob-back').onclick=()=>{if(step>0){step--;draw()}};
+    $('#ob-next').onclick=guard(async()=>{if(step===1){department=$('[name=ob-dept]').value.trim();office=$('[name=ob-office]').value.trim();if(!department)throw Error('Please choose your department.')}if(step<3){step++;draw();return}await api('/staff/onboarding',{m:'POST',b:{department,office}});toast('Your lecturer workspace is ready');route()});
+  };draw();
+}
+
+
+async function studentOnboarding(m,profile){
+  let step=0,programme=profile.programme||'',year=profile.year_of_study||'',notifications=profile.notification_preference||'in_app';
+  const steps=[
+    {eyebrow:'Your UMaT journey',title:`Welcome, ${esc(user.name.split(' ')[0])}.`,lead:'Your student space brings attendance, course progress and upcoming classes together.',body:`<div class="feature-list"><div class="feature"><b>Know where you stand</b><span>See your attendance percentage and class-by-class record.</span></div><div class="feature"><b>Stay prepared</b><span>Check upcoming sessions and active attendance windows.</span></div><div class="feature"><b>Keep your record clear</b><span>Review early, on-time, late and absent entries.</span></div></div>`},
+    {eyebrow:'Academic details',title:'Personalise your student space',lead:'Choose the programme and year that match your current registration.',body:`<div class="onboard-choice"><div class="wide">${selectField('stu-programme','Programme',PROGRAMMES,programme)}</div>${selectField('stu-year','Year of study',YEARS,year)}</div>`},
+    {eyebrow:'Stay informed',title:'Choose how you prefer updates',lead:'You can change this preference later. In-app updates remain available in your dashboard.',body:`<div class="feature-list"><div class="feature"><b>In-app notifications</b><span>Show reminders and attendance updates inside this portal.</span></div><div class="feature"><b>Email notifications</b><span>Use email for notices when the system has email delivery configured.</span></div></div>${selectField('stu-notifications','Notification preference',[['in_app','In-app notifications'],['email','Email (when configured)'],['none','No optional notifications']],notifications)}`}
+  ];
+  steps.push({eyebrow:'Classroom reader',title:'Set a keypad PIN (optional)',lead:'Your PIN lets you enrol your fingerprint at the classroom reader and sign in by keypad if the scanner does not recognise your finger. Leave it blank to set it later from your dashboard.',body:`<div class="onboard-choice">${field('stu-pin','New PIN (4 to 8 digits)','type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"')}${field('stu-pin2','Repeat PIN','type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"')}<div class="wide">${field('stu-pw','Your account password (needed to save a PIN)','type="password" autocomplete="current-password"')}</div></div>`});
+  const draw=()=>{const x=steps[step];m.innerHTML=`<section class="onboard-shell"><aside class="onboard-aside"><div><div class="brand"><img class="crest-img" src="/umat-logo.jpg" alt="UMaT crest"><span>UMaT<small>Student attendance portal</small></span></div><h1>Make every class count.</h1><p>Set up your student space once, then use it to follow your attendance and keep your classes organised.</p></div><div class="motto">Knowledge, Truth and Excellence</div></aside><div class="onboard-main"><div class="onboard-card"><div class="eyebrow">${x.eyebrow} · STEP ${step+1} OF ${steps.length}</div><div class="steps">${steps.map((_,i)=>`<i class="${i<=step?'done':''}"></i>`).join('')}</div><h2>${x.title}</h2><p class="lead">${x.lead}</p>${x.body}<div class="onboard-actions"><button class="btn" id="ob-back" ${step===0?'disabled':''}>Back</button><button class="btn p" id="ob-next">${step===steps.length-1?'Finish setup':'Continue'}</button></div></div></div></section>`;
+    $('#ob-back').onclick=()=>{if(step){step--;draw()}};
+    $('#ob-next').onclick=guard(async()=>{if(step===1){programme=$('[name=stu-programme]').value;year=$('[name=stu-year]').value;if(!programme||!year)throw Error('Choose your programme and year of study.')}if(step===2)notifications=$('[name=stu-notifications]').value;if(step<steps.length-1){step++;draw();return}const pn=$('[name=stu-pin]').value;if(pn){if(pn!==$('[name=stu-pin2]').value)throw Error('The two PINs do not match.');await api('/student/pin',{m:'POST',b:{pin:pn,current_password:$('[name=stu-pw]').value}})}await api('/student/onboarding',{m:'POST',b:{programme,year_of_study:year,notification_preference:notifications}});toast('Your student space is ready');route()});
+  };draw();
+}
+async function adminOnboarding(m,profile){
+  let step=0,department=profile.department||'Registry / Administration',office=profile.office||'Main Administration Block';
+  const steps=[
+    {eyebrow:'Administrator welcome',title:`Welcome, ${esc(user.name.split(' ')[0])}.`,lead:'You have access to the UMaT attendance workspace. This short setup helps organise your administrative view.',body:`<div class="feature-list"><div class="feature"><b>People and access</b><span>Manage student and lecturer accounts and their access.</span></div><div class="feature"><b>Attendance operations</b><span>Monitor sessions, connected devices and attendance reports.</span></div><div class="feature"><b>System overview</b><span>Review activity across courses and academic units.</span></div></div>`},
+    {eyebrow:'Administrative profile',title:'Set your administrative unit',lead:'Select the unit you work with and your main campus location.',body:`<div class="onboard-choice">${selectField('ad-dept','Administrative unit',DEPARTMENTS,department)}${selectField('ad-office','Main location',[['Main Administration Block','Main Administration Block'],['Engineering Block','Engineering Block'],['Geosciences Block','Geosciences Block'],['Lecture Hall Complex','Lecture Hall Complex'],['Other / not listed','Other / not listed']],office,false)}</div>`},
+    {eyebrow:'Ready to manage',title:'Your administrator workspace is ready',lead:'Start with the overview, then use the sidebar to manage users, courses, sessions and devices.',body:`<div class="feature-list"><div class="feature"><b>Recommended first checks</b><span>Confirm academic courses, register devices and review user accounts.</span></div><div class="feature"><b>Security reminder</b><span>Keep administrator credentials private and sign out on shared computers.</span></div></div>`}
+  ];
+  const draw=()=>{const x=steps[step];m.innerHTML=`<section class="onboard-shell"><aside class="onboard-aside"><div><div class="brand"><img class="crest-img" src="/umat-logo.jpg" alt="UMaT crest"><span>UMaT<small>Administration portal</small></span></div><h1>Keep the university in sync.</h1><p>A guided introduction to the tools that support UMaT's attendance operations.</p></div><div class="motto">Knowledge, Truth and Excellence</div></aside><div class="onboard-main"><div class="onboard-card"><div class="eyebrow">${x.eyebrow} · STEP ${step+1} OF ${steps.length}</div><div class="steps">${steps.map((_,i)=>`<i class="${i<=step?'done':''}"></i>`).join('')}</div><h2>${x.title}</h2><p class="lead">${x.lead}</p>${x.body}<div class="onboard-actions"><button class="btn" id="ob-back" ${step===0?'disabled':''}>Back</button><button class="btn p" id="ob-next">${step===steps.length-1?'Finish setup':'Continue'}</button></div></div></div></section>`;
+    $('#ob-back').onclick=()=>{if(step){step--;draw()}};
+    $('#ob-next').onclick=guard(async()=>{if(step===1){department=$('[name=ad-dept]').value;office=$('[name=ad-office]').value;if(!department)throw Error('Choose your administrative unit.')}if(step<steps.length-1){step++;draw();return}await api('/staff/onboarding',{m:'POST',b:{department,office}});toast('Administrator workspace is ready');route()});
+  };draw();
+}
+
+/* ---------- dashboard ---------- */
+async function dashboard(m){
+  const [ss,cs,ds,students,lecturers,overview]=await Promise.all([api('/sessions'),api('/courses'),api('/devices'),isAdmin()?api('/students'):Promise.resolve([]),isAdmin()?api('/lecturers'):Promise.resolve([]),isAdmin()?api('/admin/overview'):Promise.resolve(null)]);
+  const today=new Date().toDateString(),live=ss.filter(s=>sessState(s)==='live');
+  const online=ds.filter(d=>d.last_seen_at&&Date.now()-Date.parse(d.last_seen_at)<120000).length;
+  const totalPresent=ss.reduce((n,s)=>n+(Number(s.present_count)||0),0);
+  const recent=ss.slice(0,7),maxPresent=Math.max(1,...recent.map(s=>Number(s.present_count)||0));
+  const metrics=isAdmin()?[[overview.students,'Registered students','students'],[overview.lecturers,'Lecturers','lecturers'],[overview.courses,'Courses','courses'],[overview.sessions,'Total sessions','sessions'],[overview.sessions_today,'Sessions today','sessions'],[overview.attendance_rate+'%','Overall attendance','sessions']]:[[live.length,'Live sessions','sessions'],[ss.filter(s=>new Date(s.start_time).toDateString()===today).length,'Sessions today','sessions'],[cs.length,'Assigned courses','courses'],[totalPresent,'Recorded check-ins','sessions']];
+  m.innerHTML=`<div class="head"><div><div class="eyebrow">${isAdmin()?'SYSTEM OVERVIEW':'LECTURER WORKSPACE'}</div><h1>${isAdmin()?'Administrator dashboard':'Good day, '+esc(user.name.split(' ')[0])}</h1><div class="sub">${new Date().toLocaleDateString([],{dateStyle:'full'})} · ${isAdmin()?'A live overview of attendance activity across UMaT.':'Your courses, class sessions and attendance activity.'}</div></div><div class="acts"><button class="btn p" id="ns">＋ New session</button></div></div>
+  <div class="banner"><div><div class="eyebrow" style="color:#f4d77a">UNIVERSITY OF MINES AND TECHNOLOGY</div><h1>${isAdmin()?'Knowledge. Truth. Excellence.':'Your classes, organised.'}</h1><div class="sub">${isAdmin()?'Monitor users, courses, devices and attendance from one place.':'Create a class session and keep track of attendance as students check in.'}</div></div></div>
+  <div class="stats ${isAdmin()?'admin-stats':''}">${metrics.map(([v,l,g])=>`<div class="stat" data-go="${g}" title="Open ${l.toLowerCase()}"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+  <div class="dashboard-grid"><section class="card chart-card"><div class="section-head"><div><h2>Recent session activity</h2><div class="sub">Recorded student check-ins by class session</div></div><a href="#/sessions">View sessions →</a></div>${recent.length?`<div class="activity-bars">${recent.slice().reverse().map(s=>`<div class="activity-row"><div class="activity-label"><b>${esc(s.course_code)}</b><span>${esc(s.topic||'Class session')}</span></div><div class="activity-track"><i style="width:${Math.max(3,(Number(s.present_count)||0)/maxPresent*100)}%"></i></div><strong>${Number(s.present_count)||0}</strong></div>`).join('')}</div>`:'<div class="empty">No attendance sessions have been created yet.</div>'}</section>
+  <section class="card quick-card"><h2>Quick actions</h2><a class="quick-link" href="#/courses"><span class="quick-icon">▤</span><span><b>Manage courses</b><small>Review course assignments</small></span><i>→</i></a>${isAdmin()?`<a class="quick-link" href="#/students"><span class="quick-icon">♙</span><span><b>Manage students</b><small>Register and update student records</small></span><i>→</i></a><a class="quick-link" href="#/lecturers"><span class="quick-icon">♧</span><span><b>Manage lecturers</b><small>Create staff accounts and roles</small></span><i>→</i></a>`:`<a class="quick-link" href="#/sessions"><span class="quick-icon">◷</span><span><b>Attendance sessions</b><small>View recent class activity</small></span><i>→</i></a>`}<a class="quick-link" href="#/devices"><span class="quick-icon">⌁</span><span><b>Attendance devices</b><small>${online} currently online</small></span><i>→</i></a></section></div>
+  <div class="card"><div class="section-head"><div><h2>Recent attendance sessions</h2><div class="sub">Latest classes recorded in the system</div></div><a href="#/sessions">See all →</a></div>${sessionTable(ss.slice(0,8))}</div>`;
+  $('#ns').onclick=()=>newSession(cs,ds);wireRows();
+}
+function sessionTable(ss){
+  return table(['Course','Topic','Starts','State','Present'],ss.map(s=>`<tr class="link" data-go="sessions/${s.id}"><td><b>${esc(s.course_code)}</b></td><td>${esc(s.topic||'–')}</td><td>${fdt(s.start_time)}</td><td>${badge(sessState(s))}</td><td class="mono">${s.present_count}</td></tr>`),'No sessions yet. Create one to start taking attendance.');
+}
+const wireRows=()=>document.querySelectorAll('[data-go]').forEach(r=>r.onclick=()=>location.hash='#/'+r.dataset.go);
+
+/* ---------- sessions ---------- */
+async function sessions(m){
+  const [ss,cs,ds]=await Promise.all([api('/sessions'),api('/courses'),api('/devices')]);
+  m.innerHTML=`<div class="head"><div><h1>Sessions</h1><div class="sub">Every class meeting and who attended.</div></div><button class="btn p" id="ns">New session</button></div><div class="card">${sessionTable(ss)}</div>`;
+  $('#ns').onclick=()=>newSession(cs,ds);wireRows();
+}
+function newSession(cs,ds){
+  if(!cs.length)return toast('Create a course first.',1);
+  const a=new Date();a.setSeconds(0,0);
+  const l=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16);
+  modal('New session',`<fieldset style="border:1px solid var(--line);border-radius:12px;padding:12px"><legend>Class groups allowed in this session</legend><div class="two">${['A','B','C','D'].map(g=>`<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="class_groups" value="${g}" ${g==='A'?'checked':''} style="width:auto">Class ${g}</label>`).join('')}</div><small>Select one group for a normal class or multiple groups for a joint class.</small></fieldset><label>Course<select name="course_id">${cs.map(c=>`<option value="${c.id}">${esc(c.code)} · ${esc(c.title)}</option>`).join('')}</select></label>
+  <label>Device<select name="device_id"><option value="">None (manual only)</option>${ds.map(d=>`<option value="${d.id}">${esc(d.name)}${d.venue?' · '+esc(d.venue):''}</option>`).join('')}</select><span class="sub" style="font-size:12px">Students scan on the chosen reader. With none, attendance can only be marked from the session page.</span></label>
+  <label id="joint-courses-wrap">Additional courses included<select name="joint_course_ids" multiple size="4">${cs.map(c=>`<option value="${c.id}">${esc(c.code)} · ${esc(c.title)}</option>`).join('')}</select><small>Select only courses sharing this class session.</small></label>
+  <div class="two">${field('start_time','Starts','type="datetime-local" required value="'+l(a)+'"')}<label>Time limit<select name="duration">${[15,30,45,60,90,120,180].map(x=>`<option value="${x}"${x==60?' selected':''}>${x} minutes</option>`).join('')}</select></label></div>
+  <div class="two">${field('early_minutes','Early until (min after start)','type="number" value="0" min="0"')}${field('late_after_minutes','Late after (min)','type="number" value="15" min="0"')}</div>
+  ${field('topic','Topic (optional)')}`,
+  async f=>{const dlg=document.querySelector('dialog'),groups=[...dlg.querySelectorAll('[name=class_groups]:checked')].map(x=>x.value),extra=[...dlg.querySelector('[name=joint_course_ids]').selectedOptions].map(o=>+o.value);if(!groups.length)throw Error('Select at least one class group.');const s=await api('/sessions',{m:'POST',b:{course_id:+f.course_id,device_id:f.device_id?+f.device_id:undefined,topic:f.topic||undefined,is_joint:extra.length>0,class_groups:groups,joint_course_ids:extra,
+    start_time:new Date(f.start_time).toISOString(),end_time:new Date(+new Date(f.start_time)+f.duration*6e4).toISOString(),early_minutes:+f.early_minutes,late_after_minutes:+f.late_after_minutes}});
+    location.hash='#/sessions/'+s.id},'Create session');
+  const dlg=document.querySelector('dialog');
+}
+async function sessionView(m,id){
+  let flt='',rq='';const draw=async()=>{
+    const r=await api(`/sessions/${id}/report`),s=r.session,sum=r.summary,st=sessState(s),n=r.rows.length||1;
+    const seg=(k,c)=>`<div title="${k.replace('_',' ')}: ${sum[k]||0}" style="width:${(sum[k]||0)/n*100}%;background:var(${c})"></div>`;
+    m.innerHTML=`<div class="head"><div><div class="sub"><a href="#/sessions">Sessions</a> /</div><h1>${esc(s.course_code)} ${s.topic?'· '+esc(s.topic):''}</h1>
+    <div class="sub">${esc(s.course_title)} · ${fdt(s.start_time)} to ${ftm(s.end_time).slice(0,5)} ${badge(st)} ${st==='live'?'<span class="b late" id="cd"></span>':''}</div></div>
+    <div class="acts"><a class="btn" href="#/board/${s.id}" style="text-decoration:none">Phone check-in (QR)</a><button class="btn" id="csv">Download CSV</button>${s.status==='open'?'<button class="btn d" id="cl">Close session</button>':''}</div></div>
+    <div class="card"><div class="chips">${[['early','--early','Early'],['on_time','--ok','On time'],['late','--warn','Late'],['absent','--bad','Absent'],['excused','--warn','Excused']].map(([k,c,l])=>`<button class="chip" data-f="${k}" title="Show only ${l.toLowerCase()}"><i style="background:var(${c})"></i>${l} <b>${sum[k]||0}</b></button>`).join('')}</div>
+    <div class="bar">${seg('early','--early')}${seg('on_time','--ok')}${seg('late','--warn')}${seg('absent','--bad')}</div>
+    <div class="sub">Scan rules: early up to ${s.early_minutes} min after start, on time up to ${s.late_after_minutes} min, late after that. ${st==='live'?'Updating every 5 seconds.':''}</div>${deviceLine(s)}</div>
+    <div class="card"><div class="tools"><input id="rs" type="search" placeholder="Filter by name or index" value="${esc(rq)}"><select id="mi" aria-label="Select absent student"><option value="">Select absent student…</option>${r.rows.filter(x=>x.status==='absent').map(x=>`<option value="${esc(x.index_number)}">${esc(x.index_number)} · ${esc(x.full_name)}</option>`).join('')}</select><button class="btn" id="mk">Mark present</button><button class="btn" id="exc">Record excused absence</button></div>
+    ${table(['Index','Name','Status','Scanned','Method','Adjustment reason',''],r.rows.map(x=>`<tr data-st="${x.status}"><td class="mono">${esc(x.index_number)}</td><td>${esc(x.full_name)}</td><td>${badge(x.status)}</td><td class="mono">${x.scanned_at?ftm(x.scanned_at):'–'}</td><td>${x.method||'–'}</td><td>${esc(x.adjustment_reason||'–')}</td>
+    <td>${x.status==='absent'?`<button class="btn s" data-mk="${esc(x.index_number)}">Mark present</button>`:''}</td></tr>`),'No students are enrolled in this course yet.')}</div>`;
+    const mark=guard(async ix=>{const o=await api(`/sessions/${id}/attendance`,{m:'POST',b:{index_number:ix}});
+      toast(o.result==='recorded'?`${o.student.full_name} marked ${o.status.replace('_',' ')}`:o.result==='duplicate'?'Already recorded':'Rejected: '+(o.reason||'').replace('_',' '),o.result==='rejected');draw()});
+    $('#mk').onclick=()=>$('#mi').value&&mark($('#mi').value);
+    $('#exc').onclick=()=>{const ix=$('#mi').value;if(!ix)return toast('Select a student first.',1);modal('Record an excused absence',field('reason','Reason (required)','required minlength=8 placeholder="Explain the documented reason"')+field('supporting_document','Supporting document reference (optional)','placeholder="File name or reference"'),async f=>{const out=await api(`/sessions/${id}/attendance/excuse`,{m:'POST',b:{index_number:ix,...f}});toast(`${out.student} recorded as excused`);draw()},'Save excuse')};
+    document.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>mark(b.dataset.mk));
+    $('#csv').onclick=guard(async()=>{const x=await api(`/sessions/${id}/report?format=csv`,{raw:1});const a=document.createElement('a');
+      a.href=URL.createObjectURL(await x.blob());a.download=`${s.course_code}-session-${s.id}.csv`;a.click()});
+    if($('#cl'))$('#cl').onclick=guard(async()=>{if(confirm('Close this session? Later scans will be rejected.')){await api(`/sessions/${id}/close`,{m:'POST'});draw()}});
+    clearInterval(window.cdT);if(st==='live'){const tick=()=>{const e=$('#cd');if(!e)return;const ms=Date.parse(s.end_time)-Date.now();e.textContent=ms>0?`${Math.floor(ms/6e4)}:${String(Math.floor(ms/1e3)%60).padStart(2,'0')} left`:'Time is up'};tick();window.cdT=setInterval(tick,1000)}
+    const apply=()=>{document.querySelectorAll('tbody tr[data-st]').forEach(r=>r.hidden=!!((flt&&r.dataset.st!==flt)||(rq&&!r.textContent.toLowerCase().includes(rq))));document.querySelectorAll('[data-f]').forEach(c=>c.classList.toggle('on',c.dataset.f===flt))};
+    document.querySelectorAll('[data-f]').forEach(c=>c.onclick=()=>{flt=flt===c.dataset.f?'':c.dataset.f;apply()});
+    $('#rs').oninput=e=>{rq=e.target.value.toLowerCase();apply()};apply();
+    return st;
+  };
+  const st=await draw();
+  if(st==='live'||st==='upcoming')poll=setInterval(()=>{if(!document.querySelector('dialog')&&!['mi','rs'].includes(document.activeElement?.id))draw().catch(()=>{})},5000);
+}
+
+/* ---------- courses ---------- */
+async function courses(m){
+  const cs=await api('/courses');
+  if(isAdmin())window._lecturers=await api('/lecturers');
+  m.innerHTML=`<div class="head"><div><h1>Courses</h1><div class="sub">Open a course to enrol students into the courses you teach and manage its class list.</div></div><button class="btn p" id="ac">Add course</button></div>
+  <div class="card">${table(['Code','Title','Keypad code',...(isAdmin()?['Management']:[])],cs.map(c=>`<tr><td class="link" data-go="courses/${c.id}"><b>${esc(c.code)}</b></td><td class="link" data-go="courses/${c.id}">${esc(c.title)}</td><td class="mono">${c.keypad_code?esc(c.keypad_code):'<span class="sub">none</span>'}</td>${isAdmin()?`<td><button class="btn s" data-edit-course="${c.id}">Edit</button> <button class="btn s d" data-deact-course="${c.id}">Deactivate</button></td>`:''}</tr>`),'No courses yet.')}</div>`;
+  if(isAdmin()){document.querySelectorAll('[data-edit-course]').forEach(b=>b.onclick=()=>{const c=cs.find(x=>x.id==b.dataset.editCourse);modal('Edit course',field('code','Course code',`required value="${esc(c.code)}"`)+field('title','Course title',`required value="${esc(c.title)}"`)+field('keypad_code','Keypad code (optional)',`inputmode="numeric" pattern="[0-9]{1,8}" maxlength="8" placeholder="Blank = digits of the course code" value="${esc(c.custom_keypad_code||'')}"`)+`<label>Assigned lecturer<select name="lecturer_id"><option value="">Unassigned</option>${(window._lecturers||[]).filter(l=>l.role==='lecturer').map(l=>`<option value="${l.id}"${l.id===c.lecturer_id?' selected':''}>${esc(l.name)}</option>`).join('')}</select></label>`,async f=>{await api(`/courses/${c.id}`,{m:'PATCH',b:f});courses(m)})});document.querySelectorAll('[data-deact-course]').forEach(b=>b.onclick=guard(async()=>{if(confirm('Deactivate this course? Past attendance will remain available.')){await api(`/courses/${b.dataset.deactCourse}`,{m:'DELETE'});courses(m)}}))}wireRows();
+  $('#ac').onclick=async()=>{const ls=isAdmin()?await api('/lecturers'):[];modal('Add course',field('code','Course code','required placeholder="CE 301"')+field('title','Title','required')+field('keypad_code','Keypad code (optional)','inputmode="numeric" pattern="[0-9]{1,8}" maxlength="8" placeholder="Blank = digits of the course code"')+(isAdmin()?`<label>Lecturer<select name="lecturer_id"><option value="">Unassigned</option>${ls.filter(l=>l.role==='lecturer').map(l=>`<option value="${l.id}">${esc(l.name)}</option>`).join('')}</select></label>`:''),
+    async f=>{await api('/courses',{m:'POST',b:f});courses(m)})};wireRows();
+}
+async function courseView(m,id){
+  const [cs,st]=await Promise.all([api('/courses'),api(`/courses/${id}/students`)]),c=cs.find(x=>x.id==id);
+  if(!c)throw Error('Course not found');
+  m.innerHTML=`<div class="head"><div><div class="sub"><a href="#/courses">Courses</a> /</div><h1>${esc(c.code)}</h1><div class="sub">${esc(c.title)} · ${st.length} enrolled</div></div><button class="btn p" id="en">Enrol students</button></div>
+  <div class="card">${table(['Index','Name'],st.map(s=>`<tr><td class="mono">${esc(s.index_number)}</td><td>${esc(s.full_name)}</td></tr>`),'No students enrolled. Students must be registered first.')}</div>`;
+  $('#en').onclick=async()=>{const all=await api('/students'),current=new Set(st.map(x=>String(x.index_number))),available=all.filter(x=>!current.has(String(x.index_number)));if(!available.length)return toast('All registered students are already enrolled.');
+    modal('Enrol students',`<label>Select students <select name="selected_students" multiple size="9" required>${available.map(x=>`<option value="${esc(x.index_number)}">${esc(x.index_number)} · ${esc(x.full_name)}</option>`).join('')}</select></label><p class="sub" style="font-size:12px">Hold Ctrl (Windows) or Command (Mac) to select more than one student.</p>`,
+    async f=>{const selected=[...document.querySelector('dialog [name=selected_students]').selectedOptions].map(o=>o.value);if(!selected.length)throw Error('Select at least one student.');const r=await api(`/courses/${id}/students`,{m:'POST',b:{index_numbers:selected}});toast(`${r.enrolled} students enrolled`);courseView(m,id)},'Enrol');};
+}
+
+/* ---------- students ---------- */
+async function students(m){
+  m.innerHTML=`<div class="head"><div><h1>Students</h1><div class="sub">Register students and see who has a fingerprint enrolled.</div></div>
+  <div class="acts"><button class="btn" id="im">Import list</button><button class="btn p" id="as">Add student</button></div></div>
+  <div class="card"><div class="tools"><input id="q" type="search" placeholder="Search name or index number (press / )"></div><div id="tb"></div></div>`;
+  const load=guard(async()=>{const r=await api('/students?q='+encodeURIComponent($('#q').value));
+    $('#tb').innerHTML=table(['Index','Name','Class','Fingerprint','Keypad PIN',''],r.map(s=>`<tr><td class="mono">${esc(s.index_number)}</td><td>${esc(s.full_name)}</td><td>${esc(s.class_name||s.programme||'–')}</td>
+    <td>${s.enrolled?`<span class="b on_time">Slot ${s.fingerprint_slot}</span>`:'<span class="b">Not enrolled</span>'}</td><td>${s.has_pin?'<span class="b on_time">Set</span>':'<span class="b">Not set</span>'}</td>
+    <td>${isAdmin()?`<button class="btn s" data-edit-st="${s.id}">Edit</button> <button class="btn s" data-pin="${s.id}">Set PIN</button>${s.enrolled?` <button class="btn s d" data-rf="${s.id}">Reset fingerprint</button>`:''} <button class="btn s" data-sp="${s.id}">Reset password</button> <button class="btn s d" data-del="${s.id}">Deactivate</button>`:''}</td></tr>`),'No students match. Add one or import a class list.');
+    document.querySelectorAll('[data-edit-st]').forEach(b=>b.onclick=()=>{const s=r.find(x=>x.id==b.dataset.editSt);modal('Edit student',field('index_number','Index number',`required value="${esc(s.index_number)}"`)+field('full_name','Full name',`required value="${esc(s.full_name)}"`)+field('programme','Programme',`value="${esc(s.programme||'')}"`)+field('class_name','Class / cohort',`value="${esc(s.class_name||'')}"`)+field('phone','New phone number (blank keeps current)','type="tel"'),async f=>{await api(`/students/${s.id}`,{m:'PATCH',b:f});load()})});
+    document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>modal('Reset student password',field('password','New password (6+ characters)','type="password" minlength="6" required'),async f=>{await api(`/students/${b.dataset.sp}/password`,{m:'POST',b:f});toast('Password updated')}));
+    document.querySelectorAll('[data-pin]').forEach(b=>b.onclick=()=>{const s=r.find(x=>x.id==b.dataset.pin);modal('Set keypad PIN: '+esc(s.full_name),`<p class="sub">The student types this PIN on the classroom reader to enrol a fingerprint (key B) and as the fallback when the fingerprint is not recognised. Tell the student their PIN privately; they can change it from their own dashboard.</p>`+field('pin','New PIN (4 to 8 digits)','type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" required autocomplete="off"'),async f=>{await api(`/students/${s.id}/pin`,{m:'POST',b:f});toast('PIN saved');load()},'Save PIN')});
+    document.querySelectorAll('[data-rf]').forEach(b=>b.onclick=guard(async()=>{if(confirm('Remove this fingerprint? The reader wipes the stored print the next time it checks in, and the student can enrol again.')){await api(`/students/${b.dataset.rf}/fingerprint`,{m:'DELETE'});toast('Fingerprint reset. The reader clears its slot on its next check-in.');load()}}));
+    document.querySelectorAll('[data-del]').forEach(b=>b.onclick=guard(async()=>{if(confirm('Deactivate this student? Historical attendance will be preserved.')){await api('/students/'+b.dataset.del,{m:'DELETE'});load()}}))});
+  let t;$('#q').oninput=()=>{clearTimeout(t);t=setTimeout(load,250)};load();
+  $('#as').onclick=()=>modal('Add student',field('index_number','Index number','required class="mono"')+field('full_name','Full name','required')+selectField('programme','Programme',PROGRAMMES)+selectField('year_of_study','Year of study',YEARS)+selectField('class_group','Class group',['A','B','C','D'])+field('phone','Phone number','type="tel"'),
+    async f=>{f.class_name=`${f.programme} · ${f.year_of_study==='postgraduate'?'Postgraduate':f.year_of_study==='other'?'Other':'Level '+f.year_of_study}`;await api('/students',{m:'POST',b:f});load()});
+  $('#im').onclick=()=>modal('Import students from Excel',`<p class="sub">Upload an .xlsx or .xls workbook. The first worksheet is used; the first row must contain column headings.</p>
+    <label>Excel file<input id="student-excel-file" type="file" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" required></label>
+    <p class="sub" style="font-size:12px">Required columns: Index Number and Full Name. Optional: Phone, Programme, Class / Cohort, Class Group (A/B/C/D), Year of Study. Column headings are matched flexibly.</p>
+    <p class="sub" style="font-size:12px">Example headings: index_number | full_name | programme | class_name | class_group | year_of_study</p>`,
+    async()=>{
+      const file=$('#student-excel-file')?.files?.[0];if(!file)throw Error('Choose an Excel file first.');
+      if(!window.XLSX)throw Error('Excel reader could not load. Check your internet connection and refresh the page.');
+      const bytes=await file.arrayBuffer(),wb=XLSX.read(bytes,{type:'array'}),sheet=wb.Sheets[wb.SheetNames[0]];
+      if(!sheet)throw Error('The workbook has no worksheet.');
+      const rows=XLSX.utils.sheet_to_json(sheet,{defval:'',raw:false});if(!rows.length)throw Error('The worksheet is empty.');
+      const key=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+      const aliases={index_number:['indexnumber','indexno','index','studentid','studentnumber'],full_name:['fullname','studentname','name'],programme:['programme','program','courseofstudy'],class_name:['classname','class','cohort'],class_group:['classgroup','group'],phone:['phone','phonenumber','mobile','contact'],year_of_study:['yearofstudy','year','level']};
+      const headers=Object.keys(rows[0]),find=(obj,k)=>{const h=headers.find(x=>aliases[k].includes(key(x)));return h===undefined?'':String(obj[h]??'').trim()};
+      if(!headers.some(h=>aliases.index_number.includes(key(h)))||!headers.some(h=>aliases.full_name.includes(key(h))))throw Error('The Excel sheet must have Index Number and Full Name columns.');
+      const list=rows.map(r=>({index_number:find(r,'index_number'),full_name:find(r,'full_name'),programme:find(r,'programme'),class_name:find(r,'class_name'),class_group:find(r,'class_group').toUpperCase(),year_of_study:find(r,'year_of_study'),phone:find(r,'phone')})).filter(x=>x.index_number&&x.full_name);
+      if(!list.length)throw Error('No valid student rows found. Check the Index Number and Full Name columns.');
+      const invalid=list.find(x=>x.class_group&&!['A','B','C','D'].includes(x.class_group));if(invalid)throw Error(`Invalid class group "${invalid.class_group}" for ${invalid.index_number}. Use A, B, C or D.`);
+      const r=await api('/students/bulk',{m:'POST',b:{students:list}});toast(`${r.imported} students imported${r.skipped?`, ${r.skipped} existing left unchanged (admin only)`:''}`);load();
+    },'Import Excel');
+}
+
+/* ---------- devices ---------- */
+async function devices(m){
+  const ds=await api('/devices');
+  m.innerHTML=`<div class="head"><div><h1>Devices</h1><div class="sub">Classroom fingerprint units. A device is online if it checked in during the last 2 minutes.</div></div><div class="acts"><button class="btn" id="dg">Setup guide</button>${isAdmin()?'<button class="btn p" id="ad">Register device</button>':''}</div></div>
+  <div class="card">${table(['Name','Venue','Status','Now serving','Last seen',...(isAdmin()?['Management']:[])],ds.map(d=>{const on=d.last_seen_at&&Date.now()-Date.parse(d.last_seen_at)<120000;
+    return`<tr><td><b>${esc(d.name)}</b></td><td>${esc(d.venue||'–')}</td><td>${on?'<span class="b live">Online</span>':'<span class="b">Offline</span>'}</td><td>${d.serving_course?`<span class="b live">${esc(d.serving_course)}</span>`:'–'}</td><td>${fdt(d.last_seen_at)}</td>${isAdmin()?`<td><button class="btn s" data-edit-device="${d.id}">Edit</button> <button class="btn s" data-rotate="${d.id}">New key</button> <button class="btn s d" data-deact-device="${d.id}">Remove</button></td>`:''}</tr>`}),'No devices registered.')}</div>`;
+  if(isAdmin()){document.querySelectorAll('[data-edit-device]').forEach(b=>b.onclick=()=>{const d=ds.find(x=>x.id==b.dataset.editDevice);modal('Edit device',field('name','Device name',`required value="${esc(d.name)}"`)+field('venue','Venue',`value="${esc(d.venue||'')}"`),async f=>{await api(`/devices/${d.id}`,{m:'PATCH',b:f});devices(m)})});document.querySelectorAll('[data-deact-device]').forEach(b=>b.onclick=guard(async()=>{if(confirm('Remove this device from active use? Historical sessions are preserved.')){await api(`/devices/${b.dataset.deactDevice}`,{m:'DELETE'});devices(m)}}))}
+  $('#dg').onclick=deviceGuide;
+  if(isAdmin())document.querySelectorAll('[data-rotate]').forEach(b=>b.onclick=guard(async()=>{if(confirm('Issue a new key for this device? The current key stops working immediately, so the reader must be re-flashed with the new config.h.')){const r=await api(`/devices/${b.dataset.rotate}/rotate-key`,{m:'POST'});showDeviceKey(r,()=>devices(m))}}));
+  if(isAdmin())$('#ad').onclick=()=>modal('Register device',field('name','Device name','required placeholder="LH1 fingerprint reader"')+selectField('venue','Campus venue',['Lecture Hall 1','Lecture Hall 2','Lecture Hall 3','Lecture Hall 4','Lecture Hall 5','Engineering Laboratory','Computer Laboratory','Library','Other / not listed'], '',false),
+    async f=>{const r=await api('/devices',{m:'POST',b:f});
+      showDeviceKey(r,()=>devices(m));
+    },'Register');
+}
+
+/* ---------- classroom reader helpers (ESP32 firmware integration) ---------- */
+function deviceLine(s){
+  if(!s.device_id)return `<div class="sub" style="margin-top:6px">No reader is assigned to this session, so attendance can only be marked from this page.</div>`;
+  return `<div class="sub" style="margin-top:6px">Reader: <b>${esc(s.device_name||'Device')}</b>${s.device_venue?' · '+esc(s.device_venue):''}. ${s.keypad_code?`Students press <b>A</b>, type course code <b class="mono">${esc(s.keypad_code)}</b>, press <b>#</b>, then scan their finger. After three failed scans the reader asks for index number and PIN.`:'This course has no numeric keypad code, so students cannot select it on the reader. Add one on the Courses page.'}</div>`;
+}
+function pinDialog(done){
+  modal('Keypad PIN',`<p class="sub">Choose 4 to 8 digits. Avoid runs like 1234 or one repeated digit. You type this PIN on the classroom reader, so keep it private.</p>`
+    +field('pin','New PIN','type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" required autocomplete="new-password"')
+    +field('pin2','Repeat PIN','type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" required autocomplete="new-password"')
+    +field('current_password','Your account password','type="password" required autocomplete="current-password"'),
+    async f=>{if(f.pin!==f.pin2)throw Error('The two PINs do not match.');await api('/student/pin',{m:'POST',b:{pin:f.pin,current_password:f.current_password}});toast('Keypad PIN saved');if(done)done()},'Save PIN');
+}
+function deviceCard(d){
+  const v=d.device||{},codes=(d.enrolled_courses||[]).filter(c=>c.keypad_code);
+  const step=!v.has_pin?'Set your keypad PIN first. The reader asks for it when you enrol your fingerprint.'
+    :!v.fingerprint_enrolled?'At the classroom reader press <b>B</b>, type your index number and PIN, then scan the same finger twice when asked.'
+    :'To sign in, press <b>A</b> on the reader, type the course code, then scan your finger. If it is not recognised three times, the reader asks for your index number and PIN.';
+  return `<div class="card" id="student-device"><div class="section-head"><div><h2>Classroom reader</h2><div class="sub">Your fingerprint and keypad PIN for the attendance device.</div></div><button class="btn ${v.has_pin?'':'p'}" id="set-pin">${v.has_pin?'Change PIN':'Set keypad PIN'}</button></div>
+  <div class="chips"><span><i style="background:var(${v.fingerprint_enrolled?'--ok':'--warn'})"></i>Fingerprint <b>${v.fingerprint_enrolled?'enrolled':'not enrolled'}</b></span><span><i style="background:var(${v.has_pin&&!v.pin_locked?'--ok':'--warn'})"></i>Keypad PIN <b>${v.pin_locked?'temporarily locked':v.has_pin?'set':'not set'}</b></span></div>
+  <p class="sub" style="margin:12px 0 0">${step}</p>${codes.length?`<p class="sub" style="margin:8px 0 0">Course codes on the keypad: ${codes.map(c=>`${esc(c.code)} → <b class="mono">${esc(c.keypad_code)}</b>`).join(' · ')}</p>`:''}</div>`;
+}
+function showDeviceKey(r,after){
+  const local=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+  const d=modal('Device key: '+esc(r.name),`<p>Copy this key into the device firmware now. It is shown only once.</p><div class="key">${esc(r.api_key)}</div>
+  <h2 style="margin-top:20px">Ready-to-flash config.h</h2>
+  <p class="sub">Fill in the details below and download a <code>config.h</code> to replace the one in <code>firmware/esp32_firmware/</code>. Nothing typed here is stored on the server.</p>
+  ${field('server_url','Server address the reader will use',`value="${esc(local?'http://192.168.1.100:3000':location.origin)}" autocomplete="off"`)}
+  ${local?'<p class="sub" style="font-size:12px;margin:6px 0 0">You are on localhost, which the ESP32 cannot reach. Use this computer\'s LAN IP (run <code>ipconfig</code> in PowerShell) and keep the port.</p>':''}
+  <div class="two">${field('wifi_ssid','Wi-Fi name (optional)','autocomplete="off"')}${field('wifi_password','Wi-Fi password (optional)','type="password" autocomplete="off"')}</div>
+  <button type="button" class="btn p" id="dl-cfg" style="margin-top:14px">Download config.h</button>`);
+  $('#dl-cfg',d).onclick=guard(async()=>{
+    const x=await api('/admin/firmware-config',{m:'POST',raw:1,b:{api_key:r.api_key,server_url:$('[name=server_url]',d).value,wifi_ssid:$('[name=wifi_ssid]',d).value,wifi_password:$('[name=wifi_password]',d).value}});
+    const a=document.createElement('a');a.href=URL.createObjectURL(await x.blob());a.download='config.h';a.click();URL.revokeObjectURL(a.href);toast('config.h downloaded');
+  });
+  if(after)d.addEventListener('close',after);
+  return d;
+}
+function deviceGuide(){
+  modal('Reader setup guide',`<div class="feature-list" style="grid-template-columns:1fr">
+  <div class="feature"><b>1 · Register the reader</b><span>Use <b>Register device</b> (administrators). Copy the key and download the generated <code>config.h</code>.</span></div>
+  <div class="feature"><b>2 · Flash the firmware</b><span>Open <code>firmware/esp32_firmware/esp32_firmware.ino</code> in the Arduino IDE, put the downloaded <code>config.h</code> beside it, choose <b>ESP32 Dev Module</b> and upload. The README lists the libraries and the wiring.</span></div>
+  <div class="feature"><b>3 · Check it is online</b><span>The reader contacts this server every 30 seconds. It shows <b>Online</b> on this page once it has connected.</span></div>
+  <div class="feature"><b>4 · Enrol students</b><span>Each student sets a keypad PIN in their dashboard, then presses <b>B</b> on the reader, types index number and PIN, and scans the same finger twice.</span></div>
+  <div class="feature"><b>5 · Take attendance</b><span>Create a session and choose this reader. Students press <b>A</b>, type the course code shown on the session page, then scan. Keypad keys: <b>0-9</b> digits, <b>*</b> delete or cancel, <b>#</b> confirm.</span></div></div>`);
+}
+
+/* ---------- admin audit trail ---------- */
+async function audit(m){
+  if(!isAdmin())throw Error('Administrator access only');
+  const rows=await api('/admin/audit');
+  m.innerHTML=`<div class="head"><div><h1>Audit log</h1><div class="sub">Recent administrative changes and attendance adjustments, with actor and timestamp.</div></div></div><div class="card">${table(['When','Staff member','Action','Record','Details'],rows.map(r=>`<tr><td>${fdt(r.created_at)}</td><td>${esc(r.actor_name||'System')}</td><td><b>${esc(r.action)}</b></td><td>${esc(r.entity_type)} #${r.entity_id??'–'}</td><td><code>${esc(r.details||'')}</code></td></tr>`),'No audit activity recorded yet.')}</div>`;
+}
+
+/* ---------- lecturers ---------- */
+async function lecturers(m){
+  const ls=await api('/lecturers');
+  m.innerHTML=`<div class="head"><div><h1>Lecturers</h1><div class="sub">People who can sign in.</div></div><button class="btn p" id="al">Add lecturer</button></div>
+  <div class="card">${table(['Name','Email','Role',''],ls.map(l=>`<tr><td><b>${esc(l.name)}</b></td><td>${esc(l.email)}</td><td>${badge(l.role)}${l.pending?' <span class="b late">awaiting approval</span>':''}</td><td>${l.pending?`<button class="btn s p" data-ap="${l.id}">Approve</button> `:''}<button class="btn s" data-edit-lect="${l.id}">Edit</button> <button class="btn s" data-rp="${l.id}">Reset password</button> ${l.id===user.id?'':`<button class="btn s d" data-dl="${l.id}">Remove</button>`}</td></tr>`),'No lecturers.')}</div>`;
+  document.querySelectorAll('[data-ap]').forEach(b=>b.onclick=guard(async()=>{await api(`/lecturers/${b.dataset.ap}/approve`,{m:'POST'});lecturers(m)}));
+  document.querySelectorAll('[data-edit-lect]').forEach(b=>b.onclick=()=>{const l=ls.find(x=>x.id==b.dataset.editLect);modal('Edit staff profile',field('name','Full name',`required value="${esc(l.name)}"`)+field('email','Email',`required type="email" value="${esc(l.email)}"`)+`<label>Role<select name="role"><option value="lecturer"${l.role==='lecturer'?' selected':''}>Lecturer</option><option value="admin"${l.role==='admin'?' selected':''}>Admin</option></select></label>`+field('department','Department',`value="${esc(l.department||'')}"`)+field('office','Office',`value="${esc(l.office||'')}"`),async f=>{await api(`/lecturers/${l.id}`,{m:'PATCH',b:f});lecturers(m)})});
+  document.querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>modal('Reset password',field('password','New password (8+ characters)','type="password" minlength="8" required'),async f=>{await api(`/lecturers/${b.dataset.rp}/password`,{m:'POST',b:f});toast('Password updated')}));
+  document.querySelectorAll('[data-dl]').forEach(b=>b.onclick=guard(async()=>{if(confirm('Deactivate this lecturer? Historical records will be preserved.')){await api('/lecturers/'+b.dataset.dl,{m:'DELETE'});lecturers(m)}}));
+  $('#al').onclick=()=>modal('Add lecturer',field('name','Full name','required')+field('email','Email (optional)','type="email"')+field('password','Temporary password (8+ characters)','type="password" minlength="8" required')+
+    `<label>Role<select name="role"><option value="lecturer">Lecturer</option><option value="admin">Admin</option></select></label>`,
+    async f=>{await api('/lecturers',{m:'POST',b:f});lecturers(m)});
+}
+
+const ART=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='xMidYMid slice'><defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#06281a'/><stop offset='.55' stop-color='#0a5c2e'/><stop offset='1' stop-color='#f2b705'/></linearGradient><radialGradient id='g'><stop offset='0' stop-color='#fff2b0'/><stop offset='1' stop-color='#f2b705' stop-opacity='0'/></radialGradient></defs><rect width='1600' height='900' fill='url(#s)'/><circle cx='1180' cy='520' r='260' fill='url(#g)'/><circle cx='1180' cy='520' r='70' fill='#ffe27a'/><path d='M0 560L260 520 520 580 800 500 1100 590 1400 520 1600 570V900H0Z' fill='#0b4a28' opacity='.85'/><path d='M0 640L200 600 420 650 700 590 980 660 1300 610 1600 650V900H0Z' fill='#083a20'/><path d='M0 720L300 690 560 740 860 680 1180 750 1600 700V900H0Z' fill='#062c18'/><path d='M0 790L400 770 760 810 1100 765 1600 800V900H0Z' fill='#04200f'/><path d='M0 650L200 610 420 660 700 600 980 670 1300 620 1600 660' stroke='#f2b705' stroke-width='3' fill='none' opacity='.7'/><path d='M0 730L300 700 560 750 860 690 1180 760 1600 710' stroke='#f2b705' stroke-width='2' fill='none' opacity='.5'/><g fill='none' stroke='#031a0c' stroke-width='6'><path d='M300 640L340 380 380 640M340 380L460 520M340 380L250 540'/><circle cx='340' cy='372' r='20'/><path d='M310 560H370M322 480H358'/></g></svg>`;
+document.documentElement.style.setProperty('--art',`url("data:image/svg+xml,${encodeURIComponent(ART)}")`);
+
+async function studentHome(m){
+  const rid=routeId;
+  const d=await api('/student/me'),S=d.summary,me=d.student;
+  if(rid!==routeId)return; // the student moved to another page while this was loading
+  const ring=p=>{const r=52,c=2*Math.PI*r;return`<svg class="ring" viewBox="0 0 120 120" width="132" height="132"><circle cx="60" cy="60" r="${r}" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="10"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="#f2b705" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c*(p||0)/100} ${c}" transform="rotate(-90 60 60)"/><text x="60" y="67" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">${p==null?'–':p+'%'}</text></svg>`};
+  const coursePct=c=>c.total?Math.round(c.present/c.total*100):0;
+  const sortedCourses=d.courses.slice().sort((a,b)=>coursePct(a)-coursePct(b));
+  const next=d.upcoming[0];
+  m.innerHTML=`<div class="head"><div><div class="eyebrow">STUDENT OVERVIEW</div><h1>Your attendance space</h1><div class="sub">A clear view of your classes, attendance and upcoming sessions.</div></div><div class="acts"><button class="btn" id="student-help">Attendance guide</button></div></div>
+  <div class="banner"><div><div class="eyebrow" style="color:#f4d77a">UNIVERSITY OF MINES AND TECHNOLOGY</div><h1>Hello, ${esc(me.full_name.split(' ')[0])}</h1><div class="sub">${esc(me.index_number)} · ${esc(me.class_name||me.programme||'Student')}</div><div class="sub" style="margin-top:7px">${S.total?`You've attended ${S.present} of ${S.total} recorded sessions.`:'Your attendance record will appear here after your first class session.'}</div></div>${ring(S.pct)}</div>
+  ${d.live.length?`<div class="card live"><span class="pulse"></span><b>Attendance is open now</b>${d.live.map(x=>`<div style="padding:7px 0 0 20px"><b>${esc(x.course_code)}</b> ${esc(x.topic||'')} · closes ${ftm(x.end_time)}${x.keypad_code?` · keypad code <b class="mono">${esc(x.keypad_code)}</b>`:''}</div>`).join('')}<div class="sub" style="margin:8px 0 0 20px">At the classroom reader press A, type the course code, then scan your finger.</div></div>`:''}
+  ${deviceCard(d)}
+  <div class="stats">${[['present','Sessions attended',S.present],['on_time','On time',S.on_time],['late','Late arrivals',S.late],['absent','Absences',S.absent]].map(([k,l,v])=>`<div class="stat"><b data-n>${v}</b><span>${l}</span></div>`).join('')}</div>
+  <div class="student-grid"><section class="student-panel"><div class="section-head"><div><h2>My course progress</h2><div class="sub">Attendance by enrolled course</div></div><span class="b">${d.courses.length} courses</span></div>${d.courses.length?sortedCourses.map(c=>{const p=coursePct(c);return`<div class="student-course"><div class="course-meta"><b>${esc(c.code)} · ${esc(c.title)}</b><span>${c.present} attended of ${c.total} recorded sessions${c.keypad_code?` · keypad code ${esc(c.keypad_code)}`:''}</span><div class="bar"><div style="width:${p}%;background:var(${p>=75?'--ok':p>=50?'--warn':'--bad'})"></div></div></div><strong>${p}%</strong></div>`}).join(''):(d.enrolled_courses&&d.enrolled_courses.length?`<div class="empty">You are enrolled in ${d.enrolled_courses.map(c=>esc(c.code)).join(', ')}. Your progress appears here after your first class session.</div>`:'<div class="empty">No courses have been linked to your account yet. Contact your lecturer or department administrator.</div>')}</section>
+  <aside class="student-panel"><h2>Next class</h2>${next?`<div style="margin:14px 0"><span class="b upcoming">Upcoming</span><h3 style="margin:10px 0 4px">${esc(next.course_code)}</h3><div>${esc(next.course_title)}</div><div class="sub" style="margin-top:8px">${esc(next.topic||'Class session')}</div><div style="margin-top:12px;font-weight:600">${fdt(next.start_time)}</div></div>`:'<div class="empty">No upcoming sessions have been scheduled.</div>'}<div class="section-head" style="margin-top:16px"><h2>Quick links</h2></div><a class="student-shortcut" href="#/home"><span>◷</span><span><b>Attendance history</b><small>Review previous class records</small></span></a><a class="student-shortcut" href="#/home#courses"><span>▤</span><span><b>Course progress</b><small>See your attendance by course</small></span></a><a class="student-shortcut" href="#/home#profile"><span>◎</span><span><b>My student details</b><small>${esc(me.index_number)} · ${esc(me.class_name||'Programme not set')}</small></span></a></aside></div>
+  <div class="card" id="student-history"><div class="section-head"><div><h2>Attendance history</h2><div class="sub">Filter your records and export a copy when needed.</div></div><button class="btn" id="student-csv">Download CSV</button></div><div class="student-tools"><select id="history-course"><option value="">All courses</option>${[...new Set(d.history.map(x=>x.course_code))].sort().map(x=>`<option>${esc(x)}</option>`).join('')}</select><select id="history-status"><option value="">All statuses</option>${['early','on_time','late','absent','excused'].map(x=>`<option value="${x}">${x.replace('_',' ')}</option>`).join('')}</select><input id="history-search" type="search" placeholder="Search topic or course"></div><div id="history-table">${table(['Course','Topic','Date','Status','Scanned','Method'],d.history.map(x=>`<tr data-course="${esc(x.course_code)}" data-status="${esc(x.state)}"><td><b>${esc(x.course_code)}</b></td><td>${esc(x.topic||'–')}</td><td>${fdt(x.start_time)}</td><td>${badge(x.state)}</td><td class="mono">${x.scanned_at?ftm(x.scanned_at):'–'}</td><td>${esc(x.method||'–')}</td></tr>`),'No sessions yet. Ask your lecturer to enrol you in your courses.')}</div></div>
+  <div class="card"><h2>Understanding your attendance</h2><div class="chips"><span><i style="background:var(--early)"></i>Early</span><span><i style="background:var(--ok)"></i>On time</span><span><i style="background:var(--warn)"></i>Late</span><span><i style="background:var(--bad)"></i>Absent</span><span>Excused</span></div><p class="sub" style="margin:12px 0 0">Your attendance status is calculated from the session timing rules set by your lecturer. If a record looks incorrect, contact the lecturer responsible for that session.</p></div>`;
+  const applyHistory=()=>{const c=$('#history-course').value,st=$('#history-status').value,q=$('#history-search').value.toLowerCase();document.querySelectorAll('#history-table tbody tr').forEach(r=>r.hidden=!!((c&&r.dataset.course!==c)||(st&&r.dataset.status!==st)||(q&&!r.textContent.toLowerCase().includes(q))))};
+  ['history-course','history-status','history-search'].forEach(id=>$('#'+id).addEventListener(id==='history-search'?'input':'change',applyHistory));
+  $('#set-pin').onclick=()=>pinDialog(()=>studentHome(m));
+  $('#student-csv').onclick=()=>{const rows=[['Course','Topic','Date','Status','Scanned','Method'],...d.history.map(x=>[x.course_code,x.topic||'',x.start_time,x.state,x.scanned_at||'',x.method||''])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`UMaT-attendance-${me.index_number}.csv`;a.click();URL.revokeObjectURL(a.href)};
+  $('#student-help').onclick=()=>modal('Attendance guide',`<div class="feature-list"><div class="feature"><b>Before class</b><span>Check your upcoming sessions and arrive before the attendance window closes.</span></div><div class="feature"><b>During class</b><span>At the classroom reader press A, type the course code and press #, then scan your finger. If it fails three times, enter your index number and PIN.</span></div><div class="feature"><b>After class</b><span>Review your status. Ask your lecturer if a correction is needed.</span></div></div>`);
+  poll=setInterval(()=>{if(!document.querySelector('dialog')&&!['history-search'].includes(document.activeElement?.id))studentHome(m).catch(()=>{})},15000);
+}
+
+function enhance(){
+  document.querySelectorAll('#main table:not([data-e])').forEach(t=>{t.dataset.e=1;
+    t.querySelectorAll('th').forEach((th,i)=>{if(!th.textContent.trim())return;th.classList.add('sortable');th.title='Sort by '+th.textContent.trim().toLowerCase();
+      th.onclick=()=>{const asc=th.getAttribute('aria-sort')!=='ascending';t.querySelectorAll('th').forEach(h=>h.removeAttribute('aria-sort'));th.setAttribute('aria-sort',asc?'ascending':'descending');
+        const tb=t.tBodies[0],v=r=>r.cells[i].textContent.trim(),num=/^\d+(\.\d+)?$/;
+        const cmp=(a,b)=>{const x=v(a),y=v(b);if(num.test(x)&&num.test(y))return x-y;const dx=Date.parse(x),dy=Date.parse(y);
+          return(/[A-Za-z]{3}/.test(x)&&!isNaN(dx)&&!isNaN(dy))?dx-dy:x.localeCompare(y,undefined,{numeric:true})};
+        [...tb.rows].sort((a,b)=>cmp(a,b)*(asc?1:-1)).forEach(r=>tb.append(r))}})});
+  document.querySelectorAll('#main [data-n]:not([data-d])').forEach(el=>{el.dataset.d=1;const to=parseInt(el.textContent)||0;
+    if(!to||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const t0=performance.now();
+    (function f(t){const p=Math.min(1,(t-t0)/700);el.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)})(t0)})}
+new MutationObserver(enhance).observe(document.body,{childList:true,subtree:true});
+addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){const i=$('#q')||$('#rs');if(i){e.preventDefault();i.focus()}}});
+</script><script src="/checkin.js"></script>
+</body></html>

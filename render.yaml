@@ -1,0 +1,35 @@
+# Render Blueprint: one service runs the backend AND serves the web app.
+# The disk keeps your SQLite database safe across restarts and redeploys.
+services:
+  - type: web
+    name: umat-smart-attendance
+    runtime: node
+    plan: starter            # persistent disks need a paid plan. See GITHUB-DEPLOY.md for a free demo option.
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    disk:
+      name: attendance-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 22.13.0
+      - key: DB_PATH
+        value: /var/data/attendance.db
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FACE_KEY           # encrypts face data; never change it once students have enrolled
+        generateValue: true
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SMS_PROVIDER
+        value: arkesel
+      - key: ARKESEL_API_KEY
+        sync: false
+      - key: SMS_SENDER
+        value: UMaT
+      - key: ADMIN_EMAIL
+        value: admin@umat.local
+      - key: ADMIN_PASSWORD
+        sync: false          # Render asks you for this when you create the service

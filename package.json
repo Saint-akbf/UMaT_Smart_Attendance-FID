@@ -1,0 +1,26 @@
+{
+  "name": "smart-attendance-api",
+  "version": "2.0.0",
+  "description": "UMaT Smart Attendance: web app, REST API and ESP32 fingerprint reader firmware",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js && node test-checkin.js && node test-passkey.js"
+  },
+  "dependencies": {
+    "@simplewebauthn/server": "^14.2.1",
+    "@tensorflow/tfjs": "^4.22.0",
+    "@tensorflow/tfjs-backend-wasm": "^4.22.0",
+    "@vladmandic/face-api": "^1.7.15",
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "jpeg-js": "^0.4.4",
+    "jsonwebtoken": "^9.0.3",
+    "onnxruntime-node": "^1.31.1",
+    "qrcode": "^1.5.4"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

@@ -1,0 +1,68 @@
+UMaT SMART ATTENDANCE - START HERE
+=================================
+
+REQUIREMENTS
+- Windows 10/11
+- Node.js 22.13 or newer
+
+RUN LOCALLY
+1. Extract this ZIP to a folder you can find easily, for example Documents.
+2. Open the extracted UMaT_Smart_Attendance folder in VS Code.
+3. Open Terminal > New Terminal.
+4. Create your local environment file in PowerShell:
+      Copy-Item .env.example .env
+5. Open .env and replace JWT_SECRET with a long random secret. Keep .env private.
+6. Install dependencies if needed:
+      npm install
+7. Start the server:
+      npm start
+8. Open this address in Chrome:
+      http://localhost:3000
+
+TESTS
+Run:
+      npm test
+
+FRONTEND FILE
+The live frontend is public/index.html. The old duplicate root index.html has been removed.
+
+FIRST-LOGIN ONBOARDING (ALL THREE ROLES)
+- Students see a guided setup for programme, year of study and notification preference.
+- Lecturers see a four-step introduction to courses, sessions, attendance and reports, plus
+  department and office selections.
+- Administrators see a guided introduction to user management, attendance operations and
+  system oversight, plus administrative unit and campus location selections.
+Each user's completion is saved in SQLite and the onboarding is not repeated after completion.
+
+INTERACTIVE SELECTIONS
+Programme, year, department, office, campus venue, course, device, session duration,
+student enrolment and manual attendance marking use dropdowns or multi-select controls.
+Name, index number, course title/code and session topic remain text fields because these
+are individual records rather than fixed choices. The programme/department option lists
+are editable defaults; review them against the University's current official list before launch.
+
+STUDENT DASHBOARD
+Includes course-by-course attendance progress, next class, active attendance notices,
+attendance history filters, CSV export and an attendance guide.
+
+DATABASE
+The existing attendance.db and any SQLite WAL sidecar files are included to preserve the
+uploaded project's records. Make a backup before making changes or sharing this ZIP.
+
+DEFAULT ADMIN
+If the database is empty on first startup, the server creates admin@umat.local with the
+ADMIN_PASSWORD from .env. If none is set, a random password is printed in the terminal once.
+
+PHONE CHECK-IN (NEW)
+See PHONE-CHECKIN.md. Run "npm install" again, because there are new libraries.
+
+ESP32 READER (FIRMWARE)
+The reader firmware is in firmware/esp32_firmware/. Register the reader on the Devices page, download
+the generated config.h, copy it over firmware/esp32_firmware/config.h and upload the sketch with the
+Arduino IDE. README.md has the wiring table, libraries (ArduinoJson must be version 7) and
+troubleshooting. Students set a keypad PIN in their dashboard, then press B on the reader to enrol.
+
+DESIGN PREVIEWS
+See design-previews/images for five PNG references: login, student dashboard, lecturer
+dashboard, administrator dashboard, and lecturer first-login onboarding. The numbers shown
+in the previews are illustrative only; the live application reads its data from SQLite.
